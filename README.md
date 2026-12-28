@@ -90,5 +90,3 @@ npm test
 | `index.js` | Cordis 插件：四工具、书架注入、压缩锚、工作区解析、启动自检 |
 | `settings.js` | 设置页 host API + trust fence + 双作用域 |
 | `client.js` | 设置页 `settings.section` 卡片（ModuleLoader bundle，无构建） |
-
-开发过程与版本改动史见 `CHANGELOG.md`，当前形态总览见 `插件全貌.md`。
