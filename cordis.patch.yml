@@ -1,0 +1,7 @@
+- insert:
+    - id: workspace-memory
+      name: dsh-workspace-memory
+      config:
+        enabled: true
+        shelfEnabled: true
+        shelfMaxItems: 40
