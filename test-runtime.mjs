@@ -118,7 +118,7 @@ assert((await call('memory_query', { keyword: '元旦' })).items.length === 1, '
 assert((await call('memory_edit', { id: w2.written.id, title: '越权' })).error, '改不到别的对象条目')
 assert((await call('memory_archive', { id: w2.written.id })).error, '归档不到别的对象条目')
 
-// 管理台可切工作区，但工具与书架仍锁当前会话工作区
+// 工作区跟随：设置页切到哪，四工具与书架就一起跟到哪
 const callApi = async (path, body) => {
   const req = {
     url: '/api/workspace-memory' + path, method: body ? 'POST' : 'GET',
@@ -132,17 +132,20 @@ const callApi = async (path, body) => {
 const switched = await callApi('/workspace', { id: 'ws-other' })
 assert(switched.workspace?.id === 'ws-other', '设置页切到另一个工作区')
 const apiStatus = await callApi('/status')
-assert(apiStatus.workspace.id === 'ws-other' && apiStatus.sessionWorkspace.id === WS.id, '管理作用域与会话作用域分离')
+assert(apiStatus.workspace.id === 'ws-other' && apiStatus.sessionWorkspace.id === WS.id, '当前作用域与会话本来归属分开显示')
 const beforeCount = st.loadWorkspace(WS.id)._allEntries.length
-await call('memory_write', { title: '约定：切区后仍写原区', category: '约定', body: 'x' })
-assert(st.loadWorkspace(WS.id)._allEntries.length === beforeCount + 1, '工具写入仍落在会话工作区')
-assert(st.loadWorkspace('ws-other')._allEntries.length === 0, '工具没有跟着管理台切到别区')
+await call('memory_write', { title: '约定：切区后跟到新区', category: '约定', body: 'x' })
+assert(st.loadWorkspace(WS.id)._allEntries.length === beforeCount, '工具不再写原会话工作区')
+assert(st.loadWorkspace('ws-other')._allEntries.length === 1, '工具写入跟着切到别区')
+assert((await call('memory_query', {})).workspace === '别区', 'query 报的是当前跟随的工作区')
 assert((await callApi('/workspace', { id: 'not-registered' })).error, '注册表外的工作区 id 被拒')
+await callApi('/workspace', { id: WS.id })
+assert((await call('memory_query', {})).workspace === WS.title, '切回会话工作区后恢复')
 
 // 归属不可猜：会话不属于任何工作区时拒绝
 const denied = await tool('memory_write').execute({ title: 'x', body: 'y' }, { agent: { session: { id: 'sess-unknown', seq: 3 } } })
 assert(JSON.parse(denied).error?.includes('不属于任何工作区'), '无工作区归属时拒绝写入')
-assert(st.loadWorkspace('ws-other').entries.length === 0, '拒绝的写入没有落到别区')
+assert(st.loadWorkspace('ws-other').entries.length === 1, '拒绝的写入没有落到别区')
 
 console.log('\\n=== runtime 全绿 ===')
 `

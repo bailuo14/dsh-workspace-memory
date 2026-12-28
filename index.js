@@ -1,12 +1,12 @@
 /**
  * dsh-workspace-memory — 跟随对象 · 绑定工作区的记忆插件
  *
- * 设计推演见项目文档，本文件不依赖外部路径
+ * 设计稿：D:/AI/.lmstudio/Qwen3.8/DSH记忆RAG插件-设计稿.md（12-28 定稿）
  *
  * 真内核落点（0.2.0-rc.2 源码查证）：
  *  - 工具注册：ctx.tools.register(defineTool(...))，与 v0.5 思考剔除同代缝。
  *  - 书架常驻：官方 @deepseek-ai/dsh-time-context 的做法 ——
- *    ctx.on('agent/pre-step', ..., { prepend: true })，往 decision.messages 末尾
+ *    ctx.on('agent/pre-step', ...)，往 decision.messages 末尾
  *    追加 createUserMessage；即请求热尾块，不动历史前缀。
  *  - 工作区：ctx.workspaceRegistry（@deepseek-ai/dsh-workspace），实体带 id /
  *    path / title / sessionIds；官方 README 明确「对模型不可见，不增加请求成本」。
@@ -76,10 +76,20 @@ function sourceSeqsOf(session, exec) {
 
 let ACTIVE_STATE = null
 
+/** 当前作用域：默认跟随会话所属工作区；设置页切了工作区就跟着切。 */
+function resolveActiveWorkspace(ctx, session) {
+  const sessionWs = resolveWorkspace(ctx, session)
+  const viewId = ACTIVE_STATE?.get?.().viewWorkspaceId
+  if (!viewId || viewId === sessionWs.id) return sessionWs
+  const registry = serviceOf(ctx, 'workspaceRegistry')
+  const found = registry?.list?.().find(w => String(w.id) === String(viewId))
+  return found ? { id: String(found.id), title: String(found.title ?? ''), sessionId: sessionWs.sessionId } : sessionWs
+}
+
 function withSnapshot(ctx, exec, mutate, readonly = false) {
   const cfg = ACTIVE_STATE?.get?.() ?? {}
   if (cfg.enabled === false) throw new Error('插件已停用')
-  const ws = resolveWorkspace(ctx, exec?.agent?.session)
+  const ws = resolveActiveWorkspace(ctx, exec?.agent?.session)
   const snap = loadWorkspace(ws.id)
   const result = mutate({ snap, ws, session: exec?.agent?.session, cfg })
   if (!readonly) saveWorkspace(ws.id, snap)
@@ -121,6 +131,7 @@ export function apply(ctx, config) {
     enabled: config.enabled !== false,
     shelfEnabled: config.shelfEnabled !== false,
     shelfMaxItems: Math.max(1, Math.min(MAX_SHELF_ITEMS, Number(config.shelfMaxItems) || MAX_SHELF_ITEMS)),
+    viewWorkspaceId: null,
   }
   const state = {
     get: () => ({ ...current }),
@@ -128,6 +139,7 @@ export function apply(ctx, config) {
       if (typeof patch.enabled === 'boolean') current.enabled = patch.enabled
       if (typeof patch.shelfEnabled === 'boolean') current.shelfEnabled = patch.shelfEnabled
       if (patch.shelfMaxItems !== undefined) current.shelfMaxItems = Math.max(1, Math.min(MAX_SHELF_ITEMS, Number(patch.shelfMaxItems) || MAX_SHELF_ITEMS))
+      if (patch.viewWorkspaceId !== undefined) current.viewWorkspaceId = patch.viewWorkspaceId ? String(patch.viewWorkspaceId) : null
       return state.get()
     },
   }
@@ -245,7 +257,7 @@ export function apply(ctx, config) {
         source: { kind: 'workspace-memory', form: 'snapshot', sections: [{ name: 'memory-shelf', text: shelf }] },
       })],
     }
-  }, { prepend: true })
+  })
 
   // 压缩锚：只读观察，不 append 事件，避开 append reenter。
   ctx.on('session/event', (session, event) => {

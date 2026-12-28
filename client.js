@@ -25,8 +25,8 @@ window.__ModuleLoader__.load({
         nav: '记忆书架', title: '记忆书架',
         desc: '只记可核验的事与话；一条一事，可改可归档，不做删除。一个工作区可有多个跟随对象，彼此不可见；绑定在当前工作区。',
         workspace: '当前工作区', workspaceSelect: '查看工作区',
-        workspaceHint: '这里切换的只是设置页的管理作用域；工具与书架始终跟随会话所在的工作区，不会跟着切。',
-        sessionWorkspace: '会话工作区', target: '跟随对象', current: '当前对象',
+        workspaceHint: '这里切换的工作区会直接作用于四把工具、书架与下面的条目表格。',
+        target: '跟随对象', current: '当前对象',
         addWorkspace: '对象归属',
         targetHint: '对象由你手填，可新增、改名、切换；切换后书架、检索、条目一览全跟着换，别的对象读不到。模型不传这个参数。',
         rename: '改名', add: '新增对象', addHint: '新对象名字', switchTo: '切到',
@@ -47,8 +47,8 @@ window.__ModuleLoader__.load({
         nav: 'Memory Shelf', title: 'Memory Shelf',
         desc: 'One fact per entry; editable and archivable, never deleted. Multiple follow targets per workspace, isolated from each other.',
         workspace: 'Workspace', workspaceSelect: 'View workspace',
-        workspaceHint: 'This only changes the settings scope; tools and shelf always follow the session workspace.',
-        sessionWorkspace: 'Session workspace', target: 'Follow target', current: 'Current target',
+        workspaceHint: 'Switching here applies directly to the four tools, the shelf, and the entry table below.',
+        target: 'Follow target', current: 'Current target',
         addWorkspace: 'Belongs to',
         targetHint: 'Add, rename or switch targets here. Shelf, query and entries all follow the active one; other targets stay invisible.',
         rename: 'Rename', add: 'Add target', addHint: 'New target name', switchTo: 'Switch',
@@ -160,14 +160,13 @@ window.__ModuleLoader__.load({
             h('span', { style: S.badge }, `${t('shelf')}: ${status.state?.shelfEnabled ? '✓' : '×'}`),
           ]),
           h('div', { style: S.meta }, status.workspace?.dir ?? ''),
-          // 工作区：设置页可切换管理作用域；工具与书架仍锁会话工作区
+          // 工作区：切到哪，四工具、书架与表格就跟到哪
           h('div', { style: S.row }, [
             h('label', { style: S.label }, t('workspaceSelect')),
             h('select', {
               style: S.input, value: status.workspace?.id ?? '',
               onChange: e => switchWorkspace(String(e?.target?.value ?? '')),
             }, (status.workspaces ?? []).map(w => h('option', { key: w.id, value: w.id }, w.title))),
-            h('span', { style: S.badge }, `${t('sessionWorkspace')}: ${status.sessionWorkspace?.title || '—'}`),
           ]),
           h('div', { style: S.hint }, t('workspaceHint')),
           // 跟随对象：可新增、可改名、可切换；每个对象之间硬隔离

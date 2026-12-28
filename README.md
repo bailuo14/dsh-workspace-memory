@@ -62,7 +62,7 @@ dsh plugin --profile <profile名> add <本地目录或 github:用户/仓库>
 - **不记情绪、不给人下人设判断**；只记可核验的事和话
 - 归属、日期、来源序号、条目 id 全由插件生成，模型传参不采信；角色卡不承担「这是谁的记忆」
 - 不做跨会话 / 跨工作区范围档、不做「共享」开关、不做按角色过滤
-- 设置页可切到注册表里任意工作区，但那只是「我在看谁」；四工具与书架**永远锁当前会话所属工作区**
+- 设置页可切到注册表里任意工作区，四工具与书架**跟随当前选中的工作区**；`sessionWorkspace` 只作「当前会话本来属于哪」的参考显示
 
 ## 数据在哪
 
@@ -91,6 +91,10 @@ npm test
 | `settings.js` | 设置页 host API + trust fence + 双作用域 |
 | `client.js` | 设置页 `settings.section` 卡片（ModuleLoader bundle，无构建） |
 
-## 从 0.3.0 升级
+## 从旧版升级
 
-0.3.1 只修了 `date` 时区，无需重装、无需动配置或记忆：把 `<profile>/node_modules/dsh-workspace-memory/store.js` 替换成新版后重启 DSH 即可。已落盘的历史条目日期不迁移（关键词与全文检索不受影响），新写入按宿主本地日期。
+无需重装、不用动 profile 的 `cordis.patch.yml`、工作区登记或已有记忆，替换文件后重启 DSH 即可。
+
+- **从 0.3.1 升 0.3.2**：替换 `index.js`、`settings.js`、`client.js`、`package.json`、`README.md`（`test-runtime.mjs` 一并同步）。
+- **从 0.3.0 升 0.3.2**：再加 `store.js`（修复 `date` 时区，改为宿主本地日期；历史条目不迁移，关键词与全文检索不受影响）。
+- 最省事：直接用本目录整体覆盖 `<profile>/node_modules/dsh-workspace-memory/`。

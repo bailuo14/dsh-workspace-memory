@@ -72,7 +72,7 @@ async function readJson(req) {
 }
 
 export function createSettingsApi(deps) {
-  // 设置页的「查看作用域」：只影响管理台，不影响工具与书架（那些永远锁当前会话工作区）。
+  // 设置页的「查看作用域」：切到哪，管理台、四工具与书架就一起跟到哪。
   let viewWorkspaceId = null
 
   /** 只认 workspaceRegistry 里的实体，绝不采信客户端传来的任意字符串。 */
@@ -135,7 +135,7 @@ export function createSettingsApi(deps) {
         return send(200, {
           ok: true,
           state: deps.state(),
-          // 管理台可切；sessionWorkspace 才是工具与书架锁死的作用域
+          // workspace 是当前作用域（跟随下拉）；sessionWorkspace 只作会话本来归属的参考
           workspaces: workspaces(),
           workspace: { id: view.id, title: view.title, dir: workspaceDir(view.id), isSessionWorkspace: view.id === ws.id },
           sessionWorkspace: { id: ws.id, title: ws.title, sessionId: ws.sessionId },
@@ -159,6 +159,7 @@ export function createSettingsApi(deps) {
         const body = await readJson(req)
         const picked = workspaceOf(body?.id, ws)
         viewWorkspaceId = picked.id
+        deps.patch?.({ viewWorkspaceId: picked.id })
         return send(200, { ok: true, workspace: { id: picked.id, title: picked.title } })
       }
       if (method === 'POST' && routePath === '/target') {
@@ -169,7 +170,10 @@ export function createSettingsApi(deps) {
         const out = action === 'add' ? addTarget(targetWs, body?.name)
           : action === 'select' ? selectTarget(targetWs, body?.id)
           : renameTarget(targetWs, body?.id ?? loadWorkspace(targetWs).activeTargetId, body?.name)
-        if (action === 'add' && body?.workspaceId !== undefined) viewWorkspaceId = targetWs
+        if (action === 'add' && body?.workspaceId !== undefined) {
+          viewWorkspaceId = targetWs
+          deps.patch?.({ viewWorkspaceId: targetWs })
+        }
         return send(200, { ok: true, workspaceId: targetWs, ...out })
       }
       if (method === 'POST' && routePath === '/query') {
