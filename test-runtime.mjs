@@ -3,14 +3,18 @@
  * 补 store/api 离线测试没覆盖的那层：defineTool 参数、挂点、书架注入、压缩锚。
  * 用法：node test-runtime.mjs
  */
-import { cpSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs'
+import { cpSync, mkdirSync, rmSync, mkdtempSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const SRC = resolve(fileURLToPath(new URL('.', import.meta.url)))
-const RC2 = 'D:/文档/deepseek-harness/versions/0.2.0-rc.2/node_modules'
+const RC2 = process.env.DSH_RC2_MODULES || 'D:/文档/deepseek-harness/versions/0.2.0-rc.2/node_modules'
+if (!existsSync(RC2)) {
+  console.log('skip - runtime 层需要真实 DSH 0.2.0-rc.2 安装层；设 DSH_RC2_MODULES 指向其 node_modules 后重跑')
+  process.exit(0)
+}
 const TARGET = join(RC2, 'dsh-workspace-memory-test')
 const HOME = mkdtempSync(join(tmpdir(), 'dsh-wm-runtime-'))
 const FILES = ['index.js', 'store.js', 'settings.js', 'client.js', 'package.json']

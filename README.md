@@ -72,7 +72,7 @@ dsh plugin --profile <profile名> add <本地目录或 github:用户/仓库>
   └─ entries.json   entries[]（带 targetId）/ shadowIndex[]
 ```
 
-`temp + rename` 原子写，不混进官方日志、surface 或其他插件数据。对象用稳定 id，改名不动条目；旧版数据自动归到 `default` 对象，升级不丢。
+`temp + rename` 原子写，不混进官方日志、surface 或其他插件数据。对象用稳定 id，改名不动条目；旧版数据自动归到 `default` 对象，升级不丢。条目的 `date` 按**宿主本地时区**生成 `YYYY-MM-DD`（不是 UTC 日，避免东八区 00:00–08:00 写入被记成前一天）；已落盘的历史条目不迁移。
 
 设置页 API 前缀 `/api/workspace-memory`，自带 loopback 与 Host / Origin / Referer 校验；客户端可传 `workspaceId`，但只认 `workspaceRegistry.list()` 里已存在的 id，且只在管理面生效。
 
@@ -90,3 +90,7 @@ npm test
 | `index.js` | Cordis 插件：四工具、书架注入、压缩锚、工作区解析、启动自检 |
 | `settings.js` | 设置页 host API + trust fence + 双作用域 |
 | `client.js` | 设置页 `settings.section` 卡片（ModuleLoader bundle，无构建） |
+
+## 从 0.3.0 升级
+
+0.3.1 只修了 `date` 时区，无需重装、无需动配置或记忆：把 `<profile>/node_modules/dsh-workspace-memory/store.js` 替换成新版后重启 DSH 即可。已落盘的历史条目日期不迁移（关键词与全文检索不受影响），新写入按宿主本地日期。

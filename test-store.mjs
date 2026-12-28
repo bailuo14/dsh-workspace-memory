@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import {
   addTarget, archiveEntry, editEntry, getTarget, indexShadowed, loadWorkspace,
   queryEntries, renameTarget, renderShelf, saveWorkspace, selectTarget, setTarget,
-  workspaceDir, workspaceKey, writeEntry, getEntry,
+  workspaceDir, workspaceKey, writeEntry, getEntry, localDate,
 } from './store.js'
 
 const home = mkdtempSync(join(tmpdir(), 'dsh-wm-test-'))
@@ -41,6 +41,10 @@ try {
     sourceSessionId: '伪造',
   }, { sourceSessionId: 'sess-A-1' })
   ok(first.date !== '1999-01-01', '日期由插件自动记，模型传值不生效')
+  const ts = Date.parse('2026-12-28T17:00:00Z')
+  const ld = new Date(ts)
+  const expectLocalDate = `${ld.getFullYear()}-${String(ld.getMonth() + 1).padStart(2, '0')}-${String(ld.getDate()).padStart(2, '0')}`
+  ok(localDate(ts) === expectLocalDate, 'date 取宿主本地日期，不是 UTC 日')
   ok(first.createdAt > 1, 'createdAt 由插件自动记')
   ok(first.sourceSeqs.length === 2, '来源 seq 保留')
   ok(first.sourceSessionId === 'sess-A-1', '来源会话由插件自动记')

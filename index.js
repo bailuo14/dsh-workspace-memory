@@ -1,7 +1,7 @@
 /**
  * dsh-workspace-memory — 跟随对象 · 绑定工作区的记忆插件
  *
- * 设计稿：D:/AI/.lmstudio/Qwen3.8/DSH记忆RAG插件-设计稿.md（12-28 定稿）
+ * 设计推演见项目文档，本文件不依赖外部路径
  *
  * 真内核落点（0.2.0-rc.2 源码查证）：
  *  - 工具注册：ctx.tools.register(defineTool(...))，与 v0.5 思考剔除同代缝。

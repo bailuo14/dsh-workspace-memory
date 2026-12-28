@@ -33,6 +33,13 @@ export function resolveDshHome() {
   return join(homedir(), '.dsh')
 }
 
+/** 条目日期按宿主本地时区取 YYYY-MM-DD，不用 UTC 日（东八区 00:00–08:00 会跨日）。 */
+export function localDate(now = Date.now()) {
+  const d = new Date(now)
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 /** 工作区 id 只作目录名用，hash 掉避免中文/盘符/路径注入。 */
 export function workspaceKey(workspaceId) {
   const raw = String(workspaceId ?? '').trim()
@@ -85,7 +92,7 @@ export function normalizeEntry(input, meta = {}) {
   return {
     // id / 日期 / createdAt / 来源会话一律插件生成，模型传什么都不采信
     id: randomUUID(),
-    date: new Date(now).toISOString().slice(0, 10),
+    date: localDate(now),
     title,
     category,
     keywords: cleanKeywords(input.keywords),
