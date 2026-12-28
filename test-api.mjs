@@ -57,7 +57,7 @@ try {
   ok(status.status === 200 && status.target === '星夜', '/status 返回跟随对象')
   ok(status.workspace?.id === WS.id && status.total === 2, '/status 只列当前工作区')
   ok(status.entries.length === 2, '表格拿到两条')
-  ok(status.shelf.includes('记忆书架（跟随对象：星夜）'), '书架标明跟随对象')
+  ok(status.shelf.includes('记忆书架（星夜工作区 › 星夜）'), '书架标明工作区 › 跟随对象')
 
   const forged = await call({ method: 'POST', path: '/status', body: { workspaceId: 'ws-other' } })
   ok(forged.status === 404, '未知路由不因请求体改变')
@@ -92,7 +92,7 @@ try {
   const back = await call({ method: 'POST', path: '/target', body: { action: 'select', id: 'default' } })
   ok(back.name === '星夜', '切回原对象')
   const st3 = await call()
-  ok(st3.entries.length === 2 && st3.shelf.includes('记忆书架（跟随对象：星夜）'), '切回后书架与表格恢复为原对象')
+  ok(st3.entries.length === 2 && st3.shelf.includes('记忆书架（星夜工作区 › 星夜）'), '切回后书架与表格恢复为原对象')
   ok(!st3.entries.some(x => x.id === secret.id), '原对象看不到新对象的条目')
   ok((await call({ method: 'POST', path: '/edit', body: { id: secret.id, title: '越权改' } })).status === 400, '改不到别的对象条目')
   ok((await call({ method: 'POST', path: '/archive', body: { id: secret.id } })).status === 400, '归档不到别的对象条目')

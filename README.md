@@ -51,7 +51,7 @@ dsh plugin --profile <profile名> add <本地目录或 github:用户/仓库>
 
 **没有删除工具。** 归档即状态流转，条目不删、可翻、可恢复。类别固定 `称呼 / 约定 / 未了结`。
 
-三层粒度：**书架常驻**（日期｜标题｜状态一行流）→ `query` 拿 top N → 按 id / seq 取全文。书架由 `agent/pre-step` 往 `decision.messages` 末尾追加，空书架不注入；写一条只让热尾块失效，前面几十万 token 的历史前缀照旧命中 prompt cache。
+三层粒度：**书架常驻**（头部显式写 `工作区 › 跟随对象`，下接日期｜标题｜状态一行流）→ `query` 拿 top N → 按 id / seq 取全文。当前会话切换时，作用域自动对齐到新会话所属工作区，避免把新会话的内容写进旧区。书架由 `agent/pre-step` 往 `decision.messages` 末尾追加，空书架不注入；写一条只让热尾块失效，前面几十万 token 的历史前缀照旧命中 prompt cache。
 
 `/compact` 时，`compaction/summary` 的 `shadowedSeqs` 会增量并入一份工作区级只读索引，作为「记「事」」的压缩锚；不 append 任何事件。
 
@@ -95,6 +95,6 @@ npm test
 
 无需重装、不用动 profile 的 `cordis.patch.yml`、工作区登记或已有记忆，替换文件后重启 DSH 即可。
 
-- **从 0.3.1 升 0.3.2**：替换 `index.js`、`settings.js`、`client.js`、`package.json`、`README.md`（`test-runtime.mjs` 一并同步）。
-- **从 0.3.0 升 0.3.2**：再加 `store.js`（修复 `date` 时区，改为宿主本地日期；历史条目不迁移，关键词与全文检索不受影响）。
+- **从 0.3.1 升 0.3.2**：替换 `index.js`、`settings.js`、`client.js`、`store.js`、`package.json`、`README.md`（`test-runtime.mjs` 一并同步）。
+- **从 0.3.0 升 0.3.2**：同样替换上面这些；`store.js` 另含 `date` 时区修复（改为宿主本地日期，历史条目不迁移，关键词与全文检索不受影响）。
 - 最省事：直接用本目录整体覆盖 `<profile>/node_modules/dsh-workspace-memory/`。

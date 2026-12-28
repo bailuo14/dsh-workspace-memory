@@ -72,8 +72,7 @@ async function readJson(req) {
 }
 
 export function createSettingsApi(deps) {
-  // 设置页的「查看作用域」：切到哪，管理台、四工具与书架就一起跟到哪。
-  let viewWorkspaceId = null
+  // viewWorkspaceId 统一由 ACTIVE_STATE 持有（与工具/书架单一真值源），此处只通过 deps.state/patch 读写。
 
   /** 只认 workspaceRegistry 里的实体，绝不采信客户端传来的任意字符串。 */
   const workspaces = () => {
@@ -121,7 +120,7 @@ export function createSettingsApi(deps) {
     // 当前查看的工作区（管理台作用域）；默认 = 当前会话工作区
     let view
     try {
-      view = workspaceOf(viewWorkspaceId ?? ws.id, ws)
+      view = workspaceOf(deps.state().viewWorkspaceId ?? ws.id, ws)
     } catch (err) {
       return send(409, { error: String(err?.message ?? err) })
     }
@@ -145,7 +144,7 @@ export function createSettingsApi(deps) {
           target: s.targetName,
           total: s.entries.length,
           entries: s.entries.slice().sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)),
-          shelf: renderShelf(s, deps.state().shelfMaxItems),
+          shelf: renderShelf(s, deps.state().shelfMaxItems, view.title),
           statePath: join(resolveDshHome(), 'workspace-memory', 'workspaces'),
         })
       }
@@ -158,7 +157,6 @@ export function createSettingsApi(deps) {
       if (method === 'POST' && routePath === '/workspace') {
         const body = await readJson(req)
         const picked = workspaceOf(body?.id, ws)
-        viewWorkspaceId = picked.id
         deps.patch?.({ viewWorkspaceId: picked.id })
         return send(200, { ok: true, workspace: { id: picked.id, title: picked.title } })
       }
@@ -170,10 +168,7 @@ export function createSettingsApi(deps) {
         const out = action === 'add' ? addTarget(targetWs, body?.name)
           : action === 'select' ? selectTarget(targetWs, body?.id)
           : renameTarget(targetWs, body?.id ?? loadWorkspace(targetWs).activeTargetId, body?.name)
-        if (action === 'add' && body?.workspaceId !== undefined) {
-          viewWorkspaceId = targetWs
-          deps.patch?.({ viewWorkspaceId: targetWs })
-        }
+        if (action === 'add' && body?.workspaceId !== undefined) deps.patch?.({ viewWorkspaceId: targetWs })
         return send(200, { ok: true, workspaceId: targetWs, ...out })
       }
       if (method === 'POST' && routePath === '/query') {

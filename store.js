@@ -306,15 +306,17 @@ export function archiveEntry(snapshot, id) {
   return editEntry(snapshot, { id, status: '已归档' })
 }
 
-/** 书架：日期 + 标题 + 状态一行流，只显示本工作区，默认只要悬着的 + 少量归档。 */
-export function renderShelf(snapshot, maxItems = MAX_SHELF_ITEMS) {
+/** 书架：日期 + 标题 + 状态一行流，头部显式带工作区 › 对象，默认只要悬着的 + 少量归档。 */
+export function renderShelf(snapshot, maxItems = MAX_SHELF_ITEMS, workspaceTitle = '') {
   const cap = Math.max(1, Math.min(MAX_SHELF_ITEMS, Number(maxItems) || MAX_SHELF_ITEMS))
   const rows = snapshot.entries
     .slice()
     .sort((a, b) => (a.status === '悬着' ? 0 : 1) - (b.status === '悬着' ? 0 : 1) || (b.createdAt ?? 0) - (a.createdAt ?? 0))
     .slice(0, cap)
   if (rows.length === 0) return '' // 空书架不注入，零上下文成本
-  const head = snapshot.target ? `记忆书架（跟随对象：${snapshot.target}）` : '记忆书架'
+  const head = workspaceTitle
+    ? `记忆书架（${[workspaceTitle, snapshot.target].filter(Boolean).join(' › ')}）`
+    : (snapshot.target ? `记忆书架（跟随对象：${snapshot.target}）` : '记忆书架')
   return [head, ...rows.map(e => `${e.date} | ${e.title} | ${e.status}`)].join('\n')
 }
 

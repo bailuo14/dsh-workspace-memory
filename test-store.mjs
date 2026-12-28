@@ -88,6 +88,7 @@ try {
 
   const shelf = renderShelf(reloaded, 10)
   ok(shelf.startsWith('记忆书架（跟随对象：星夜）'), '书架标明跟随对象')
+  ok(renderShelf(reloaded, 10, '测试').startsWith('记忆书架（测试 › 星夜）'), '书架头部带工作区 › 对象，显式化作用域')
   ok(shelf.split('\n').length === 3, '一行一条，两条即两行')
   ok(shelf.includes('| 悬着 |') === false && /\| 已归档$/.test(shelf.split('\n')[2] || ''), '书架带状态')
   ok(renderShelf({ entries: [], target: '' }) === '', '空书架不注入，零上下文成本')

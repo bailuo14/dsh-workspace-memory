@@ -132,6 +132,7 @@ export function apply(ctx, config) {
     shelfEnabled: config.shelfEnabled !== false,
     shelfMaxItems: Math.max(1, Math.min(MAX_SHELF_ITEMS, Number(config.shelfMaxItems) || MAX_SHELF_ITEMS)),
     viewWorkspaceId: null,
+    lastSessionId: null,
   }
   const state = {
     get: () => ({ ...current }),
@@ -140,6 +141,7 @@ export function apply(ctx, config) {
       if (typeof patch.shelfEnabled === 'boolean') current.shelfEnabled = patch.shelfEnabled
       if (patch.shelfMaxItems !== undefined) current.shelfMaxItems = Math.max(1, Math.min(MAX_SHELF_ITEMS, Number(patch.shelfMaxItems) || MAX_SHELF_ITEMS))
       if (patch.viewWorkspaceId !== undefined) current.viewWorkspaceId = patch.viewWorkspaceId ? String(patch.viewWorkspaceId) : null
+      if (patch.lastSessionId !== undefined) current.lastSessionId = patch.lastSessionId ? String(patch.lastSessionId) : null
       return state.get()
     },
   }
@@ -176,8 +178,8 @@ export function apply(ctx, config) {
     return { archived: { id: entry.id, title: entry.title, status: entry.status } }
   }).result
 
-  const shell = (payload, exec) => withSnapshot(ctx, exec, ({ snap, cfg }) => ({
-    shelf: renderShelf(snap, cfg.shelfMaxItems),
+  const shell = (payload, exec) => withSnapshot(ctx, exec, ({ snap, cfg, ws }) => ({
+    shelf: renderShelf(snap, cfg.shelfMaxItems, ws.title),
     total: snap.entries.length,
   }), true).result
 
@@ -241,6 +243,19 @@ export function apply(ctx, config) {
     const decision = await next()
     if (decision?.kind === 'reject' || signal?.aborted) return decision
     const cfg = state.get()
+    // 会话切换自动对齐：当前会话一变就把 view 重置到新会话的工作区，避免新会话写进旧区
+    try {
+      const sess = agent?.session
+      const sid = String(sess?.id ?? '')
+      if (sid && sid !== cfg.lastSessionId) {
+        const ws = resolveWorkspace(ctx, sess)
+        state.patch({ lastSessionId: sid, viewWorkspaceId: ws.id })
+        cfg.viewWorkspaceId = ws.id
+        logger.info?.(`[workspace-memory] 会话切换 → 工作区自动对齐：${ws.title}`)
+      }
+    } catch (err) {
+      logger.warn?.(`[workspace-memory] 会话切换对齐跳过：${err?.message ?? err}`)
+    }
     if (!cfg.enabled || !cfg.shelfEnabled || Number(step) !== 1) return decision
     let shelf = ''
     try {

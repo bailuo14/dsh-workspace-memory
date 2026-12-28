@@ -90,7 +90,7 @@ const out = await preStep({ agent: exec.agent, step: 1, signal: { aborted: false
 assert(out.messages.length === 2, '书架注入一条末尾消息')
 assert(out.messages[0] === decision.messages[0], '历史前缀一字未动')
 assert(out.messages[1].source?.kind === 'workspace-memory', '注入消息带可识别来源')
-assert(out.messages[1].content[0].text.includes('记忆书架'), '内容为一行流书架')
+assert(out.messages[1].content[0].text.includes('记忆书架（运行时工作区 › 星夜）'), '书架头部显式带工作区 › 对象')
 const out2 = await preStep({ agent: exec.agent, step: 2, signal: { aborted: false } }, async () => decision)
 assert(out2.messages.length === 1, 'step 2 不重复注入')
 
@@ -146,6 +146,14 @@ assert((await call('memory_query', {})).workspace === WS.title, '切回会话工
 const denied = await tool('memory_write').execute({ title: 'x', body: 'y' }, { agent: { session: { id: 'sess-unknown', seq: 3 } } })
 assert(JSON.parse(denied).error?.includes('不属于任何工作区'), '无工作区归属时拒绝写入')
 assert(st.loadWorkspace('ws-other').entries.length === 1, '拒绝的写入没有落到别区')
+
+// 会话切换自动对齐：先手动停在别区，换到属于原工作区的新会话后自动归位
+await callApi('/workspace', { id: 'ws-other' })
+assert((await callApi('/status')).workspace.id === 'ws-other', '手动切到别区')
+const switchedAgent = { session: { id: 'sess-R2', seq: 3, header: { id: 'sess-R2', cwd: 'F:/workspace' } } }
+const outSwitch = await preStep({ agent: switchedAgent, step: 1, signal: { aborted: false } }, async () => decision)
+assert((await callApi('/status')).workspace.id === WS.id, '会话切换后 view 自动对齐到新会话工作区')
+assert(outSwitch.messages[1].content[0].text.includes('记忆书架（运行时工作区 › 星夜）'), '切换后的书架头部已是新工作区')
 
 console.log('\\n=== runtime 全绿 ===')
 `
